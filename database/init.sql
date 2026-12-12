@@ -37,7 +37,8 @@ CREATE TABLE complaints (
         CHECK (status IN ('pending','in_review','in_progress','resolved','rejected','fake')),
     fake_score INT DEFAULT 0,
     is_fake BOOLEAN DEFAULT FALSE,
-    cluster_id INT,
+    cluster_id VARCHAR(50),
+    is_duplicate BOOLEAN DEFAULT FALSE,
     admin_notes TEXT,
     created_at TIMESTAMP DEFAULT NOW(),
     updated_at TIMESTAMP DEFAULT NOW()
@@ -56,11 +57,10 @@ CREATE TABLE complaint_history (
 
 -- Clusters table
 CREATE TABLE clusters (
-    id SERIAL PRIMARY KEY,
+    cluster_key VARCHAR(50) PRIMARY KEY,
     category VARCHAR(50),
     center_lat FLOAT,
     center_lon FLOAT,
-    radius_meters FLOAT,
     complaint_count INT,
     avg_severity FLOAT,
     fake_score INT,
