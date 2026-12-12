@@ -78,7 +78,7 @@ def process_complaint(text: str) -> dict:
     severity = detect_severity_keywords(translated)
     if severity == 0:
         try:
-            result = classifier(
+            result = get_classifier()(
                 translated,
                 candidate_labels=SEVERITY_LABELS,
                 multi_label=False
@@ -88,7 +88,8 @@ def process_complaint(text: str) -> dict:
             elif "high" in top:     severity = 3
             elif "medium" in top:   severity = 2
             else:                   severity = 1
-        except:
+        except Exception as e:
+            print(f"Severity classification failed: {e}")
             severity = 1
 
     return {

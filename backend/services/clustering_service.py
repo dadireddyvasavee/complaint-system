@@ -6,12 +6,22 @@ from services.fake_detector import compute_fake_score
 import models
 
 SIMILARITY_THRESHOLD = 0.75  # complaints above this are considered same
+CLUSTER_RADIUS_METERS = 500   # complaints within this distance are grouped
+EARTH_RADIUS_METERS = 6371000
 
 def run_clustering(db: Session):
     complaints = db.query(models.Complaint).filter(
         models.Complaint.is_fake == False,
         models.Complaint.latitude != None
-    ).all()
+    ).order_by(models.Complaint.created_at).all()
+
+    # Clear results from the previous run so old groupings don't linger
+    db.query(models.Cluster).delete()
+    for complaint in complaints:
+        complaint.cluster_id = None
+        complaint.is_duplicate = False
+        complaint.fake_score = 0
+    db.commit()
 
     if len(complaints) < 2:
         print("Not enough complaints to cluster")
@@ -20,7 +30,7 @@ def run_clustering(db: Session):
     coords = np.array([[c.latitude, c.longitude] for c in complaints])
 
     geo_labels = DBSCAN(
-        eps=0.1,
+        eps=CLUSTER_RADIUS_METERS / EARTH_RADIUS_METERS,  # haversine works in radians
         min_samples=2,
         metric='haversine'
     ).fit_predict(np.radians(coords))
